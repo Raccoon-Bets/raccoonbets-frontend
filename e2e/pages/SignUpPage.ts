@@ -17,10 +17,6 @@ export class SignUpPage {
     await this.page.getByTestId('signup-email').fill(email)
   }
 
-  async fillPassword(password: string): Promise<void> {
-    await this.page.getByTestId('signup-password').fill(password)
-  }
-
   /**
    * Submits the form after Turnstile is ready and waits for `confirmed` to observe the outcome.
    *

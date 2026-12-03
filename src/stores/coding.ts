@@ -614,7 +614,6 @@ export interface SessionJSONUp {
 /** Payload sent to the `signUp` action. */
 export interface SignUpJSONUp {
   login: string
-  password: string
   name: string
   locale: SupportedLocale
   turnstile_token: string
@@ -628,6 +627,12 @@ export interface ForgotPasswordJSONUp {
 
 /** Payload sent to the `verifyAccount` action. */
 export interface VerifyAccountJSONUp {
+  key: string
+  password: string
+}
+
+/** Payload sent to the `verifyLoginChange` action. */
+export interface VerifyLoginChangeJSONUp {
   key: string
 }
 

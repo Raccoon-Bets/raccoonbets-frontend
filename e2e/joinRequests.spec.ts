@@ -1,6 +1,7 @@
 import { test, expect, extractEmailURL, fetchLastEmail } from './fixtures'
 import {
   ADMIN,
+  chooseVerificationPassword,
   GROUP_URL,
   logInToGroup,
   logOut,
@@ -84,7 +85,6 @@ test.describe('Join requests: invite link', () => {
     await page.waitForURL(`${GROUP_URL}/signup`)
     await page.getByTestId('signup-name').fill(joiner.name)
     await page.getByTestId('signup-email').fill(joiner.email)
-    await page.getByTestId('signup-password').fill(PASSWORD)
     await submitAndConfirm(page.getByTestId('signup-submit'), async () => {
       await expect(page.getByTestId('signup-success')).toBeVisible({ timeout: 5000 })
     })
@@ -95,15 +95,10 @@ test.describe('Join requests: invite link', () => {
     const verificationURL = extractEmailURL(verification!)
     expect(verificationURL.startsWith(GROUP_URL)).toBe(true)
     await page.goto(verificationURL)
-    await expect(page.getByTestId('verify-account-success')).toBeVisible()
 
-    // ── After the auto-redirect to login, log in to claim the auto-submitted request ──
-    await page.waitForURL(`${GROUP_URL}/login`)
-    await page.getByTestId('login-email').fill(joiner.email)
-    await page.getByTestId('login-password').fill(PASSWORD)
-    await submitAndConfirm(page.getByTestId('login-submit'), async () => {
-      await page.waitForURL(`${GROUP_URL}/join`, { timeout: 5000 })
-    })
+    // ── Choosing a password logs in, which claims the auto-submitted request ──
+    await chooseVerificationPassword(page)
+    await page.waitForURL(`${GROUP_URL}/join`, { timeout: 5000 })
     await expect(page.getByTestId('join-requested')).toBeVisible()
     await logOut(page)
 
@@ -121,6 +116,7 @@ test.describe('Join requests: invite link', () => {
   }) => {
     const visitor = { name: 'Returning Friend', email: 'returning@example.com' }
     await signUpAndVerify(page, visitor.name, visitor.email)
+    await logOut(page)
 
     // ── The branded join page shows the group and offers both paths ──────
     await page.goto(`${GROUP_URL}/join`)

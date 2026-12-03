@@ -2,7 +2,7 @@ import type { RouteLocationRaw } from 'vue-router'
 import { isApex } from '@/config/tenant'
 
 // Written by requireAuth() before bouncing to login; consumed by the
-// post-auth navigation in the login and OAuth-callback views. sessionStorage
+// post-auth navigation in the login, verify-account and OAuth-callback views. sessionStorage
 // is per-origin and per-tab, which scopes the destination to the subdomain
 // (and the visit) that requested it and survives the OAuth round trip.
 const RETURN_TO_KEY = 'rb_return_to'

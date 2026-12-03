@@ -1,4 +1,5 @@
 import { test, expect, fetchLastEmail, extractEmailPath } from './fixtures'
+import { chooseVerificationPassword } from './helpers'
 
 // Flow A locks the riskiest architecture under test: one SPA serving the apex
 // and wildcard subdomains, with auth carried across hosts by apex-domain
@@ -6,14 +7,12 @@ import { test, expect, fetchLastEmail, extractEmailPath } from './fixtures'
 // creates a group, and lands on the group's subdomain still logged in.
 
 const EMAIL = 'rocket@example.com'
-const PASSWORD = 'supersecret'
 
 test.describe('Flow A: signup → create group → subdomain SSO', () => {
   test('signs up, creates a group, and lands on its subdomain logged in', async ({
     page,
     baseURL,
     signUpPage,
-    logInPage,
     groupsNewPage,
     resetDatabase: _reset,
   }) => {
@@ -23,7 +22,6 @@ test.describe('Flow A: signup → create group → subdomain SSO', () => {
     await signUpPage.visit()
     await signUpPage.fillName('Rocket Raccoon')
     await signUpPage.fillEmail(EMAIL)
-    await signUpPage.fillPassword(PASSWORD)
     await signUpPage.submit(async () => {
       await expect(page.getByTestId('signup-success')).toBeVisible({ timeout: 5000 })
     })
@@ -35,14 +33,11 @@ test.describe('Flow A: signup → create group → subdomain SSO', () => {
     // The backend's cypress frontend URL may differ from the Playwright
     // baseURL, so follow the link's path on our own host.
     await page.goto(extractEmailPath(email!, baseURL!))
-    await expect(page.getByTestId('verify-account-success')).toBeVisible()
 
-    // ── Log in (the verify view auto-redirects to login shortly) ────────
-    await logInPage.visit()
-    // Login on the apex routes to the groups list; the fresh user has none.
-    await logInPage.logIn(EMAIL, PASSWORD, async () => {
-      await expect(page.getByTestId('groups-empty')).toBeVisible({ timeout: 5000 })
-    })
+    // ── Choose a password, which logs in ────────────────────────────────
+    // The apex routes to the groups list; the fresh user has none.
+    await chooseVerificationPassword(page)
+    await expect(page.getByTestId('groups-empty')).toBeVisible({ timeout: 5000 })
 
     // ── Create a group ──────────────────────────────────────────────────
     await page.getByTestId('groups-new-link').click()

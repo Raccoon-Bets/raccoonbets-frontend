@@ -1,24 +1,21 @@
 <script setup lang="ts">
-import { onMounted, ref } from 'vue'
+import { reactive } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRoute, useRouter } from 'vue-router'
-import { useTimeoutFn } from '@vueuse/core'
+import { Err, Ok } from 'ts-results'
+import Button from 'primevue/button'
 import Message from 'primevue/message'
-import { errorToString, notifySentry } from '@/utils/errors'
+import config from '@/config'
+import FormField from '@/components/formField.vue'
+import useFormErrorHandling from '@/composables/useFormErrorHandling'
+import { afterAuthRoute } from '@/utils/returnTo'
 import { useAccountStore } from '@/stores/modules/account'
 import AuthCard from '@/components/authCard.vue'
-
-const REDIRECT_DELAY_MS = 1500
 
 const { t } = useI18n()
 const route = useRoute()
 const router = useRouter()
 const accountStore = useAccountStore()
-
-type State = 'pending' | 'success' | 'failure'
-
-const state = ref<State>('pending')
-const errorText = ref<string | null>(null)
 
 // Backend emails link with `?key=`, but the route also accepts the key as a path segment.
 function verifyAccountKey(): string {
@@ -28,50 +25,76 @@ function verifyAccountKey(): string {
   return route.query.key ?? ''
 }
 
-onMounted(async () => {
-  try {
-    const result = await accountStore.verifyAccount(verifyAccountKey())
-    if (result.ok) {
-      state.value = 'success'
-      useTimeoutFn(
-        () => {
-          router.push({ name: 'logIn' }).catch(notifySentry)
-        },
-        REDIRECT_DELAY_MS,
-        { immediate: true },
-      )
-    } else {
-      state.value = 'failure'
-      errorText.value = Object.values(result.val).flat().join(', ')
-    }
-  } catch (err) {
-    notifySentry(err)
-    state.value = 'failure'
-    errorText.value = errorToString(err)
-  }
+const form = reactive({
+  password: '',
+  confirmation: '',
 })
+const URL = `${config.APIURL}/verify-account`
+const { submitHandler, errors, error, isProcessing } = useFormErrorHandling(
+  async () => {
+    if (form.password !== form.confirmation) {
+      return new Err({
+        password_confirmation: [t('auth.verifyAccount.mismatch')],
+      })
+    }
+    return accountStore
+      .verifyAccount(verifyAccountKey(), form.password)
+      .then((r) => (r.ok ? Ok.EMPTY : r))
+  },
+  async () => {
+    await router.push(afterAuthRoute())
+  },
+)
 </script>
 
 <template>
   <main id="main-content" class="auth-view">
     <auth-card>
       <h1>{{ t('auth.verifyAccount.title') }}</h1>
+      <p>{{ t('auth.verifyAccount.description') }}</p>
 
-      <p v-if="state === 'pending'" data-testid="verify-account-pending">
-        {{ t('auth.verifyAccount.pending') }}
-      </p>
+      <form method="post" :action="URL" @submit.prevent="submitHandler">
+        <form-field
+          v-model="form.password"
+          type="password"
+          object="user"
+          field="password"
+          :label="t('user.password')"
+          :errors="errors"
+          required
+          autocomplete="new-password"
+          data-testid="verify-account-password"
+        />
+
+        <form-field
+          v-model="form.confirmation"
+          type="password"
+          object="user"
+          field="password_confirmation"
+          :label="t('user.passwordConfirmation')"
+          :errors="errors"
+          required
+          autocomplete="new-password"
+          data-testid="verify-account-password-confirmation"
+        />
+
+        <div class="actions">
+          <Button
+            type="submit"
+            :label="t('auth.verifyAccount.button')"
+            :disabled="isProcessing"
+            data-testid="verify-account-submit"
+          />
+        </div>
+      </form>
 
       <Message
-        v-else-if="state === 'success'"
-        severity="success"
+        v-if="error"
+        severity="error"
         class="inline-message"
-        data-testid="verify-account-success"
+        data-testid="verify-account-error"
       >
-        {{ t('auth.verifyAccount.success') }}
-      </Message>
-
-      <Message v-else severity="error" class="inline-message" data-testid="verify-account-failure">
-        {{ t('auth.verifyAccount.failure', { error: errorText }) }}
+        {{ error }}
       </Message>
     </auth-card>
   </main>

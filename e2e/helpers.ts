@@ -69,12 +69,24 @@ export async function logOut(page: Page, host: string = GROUP_URL): Promise<void
   await page.waitForURL('**/login')
 }
 
-/** Signs up a new user on the apex and verifies the account via the emailed link. */
+/** Chooses `password` on the verify-account page that is showing, which logs the user in. */
+export async function chooseVerificationPassword(
+  page: Page,
+  password: string = PASSWORD,
+): Promise<void> {
+  await page.getByTestId('verify-account-password').fill(password)
+  await page.getByTestId('verify-account-password-confirmation').fill(password)
+  await page.getByTestId('verify-account-submit').click()
+}
+
+/**
+ * Signs up a new user on the apex, follows the emailed link, and chooses a password there.
+ * Leaves the user logged in on the groups page.
+ */
 export async function signUpAndVerify(page: Page, name: string, email: string): Promise<void> {
   await page.goto(`${APEX_URL}/signup`)
   await page.getByTestId('signup-name').fill(name)
   await page.getByTestId('signup-email').fill(email)
-  await page.getByTestId('signup-password').fill(PASSWORD)
   await submitAndConfirm(page.getByTestId('signup-submit'), async () => {
     await expect(page.getByTestId('signup-success')).toBeVisible({ timeout: 5000 })
   })
@@ -82,11 +94,12 @@ export async function signUpAndVerify(page: Page, name: string, email: string): 
   const verification = await fetchLastEmail()
   expect(verification).not.toBeNull()
   await page.goto(extractEmailPath(verification!, APEX_URL))
-  await expect(page.getByTestId('verify-account-success')).toBeVisible()
+  await chooseVerificationPassword(page)
+  await page.waitForURL(`${APEX_URL}/groups`)
 }
 
 /**
- * Signs up and verifies a brand-new user, then visits the seeded group's subdomain and requests
+ * Signs up and verifies a brand-new user (who ends up logged in), then visits the seeded group's subdomain and requests
  * to join. Leaves the requester logged in on the join screen with the pending notice showing.
  */
 export async function signUpAndRequestToJoin(
@@ -95,7 +108,6 @@ export async function signUpAndRequestToJoin(
   email: string,
 ): Promise<void> {
   await signUpAndVerify(page, name, email)
-  await logInOnApex(page, email)
 
   // A non-member visiting the group's subdomain is routed to the join screen.
   await page.goto(`${GROUP_URL}/`)
@@ -130,7 +142,6 @@ export async function joinViaInvitation(page: Page, name: string, email: string)
   await logOut(page)
 
   await signUpAndVerify(page, name, email)
-  await logInOnApex(page, email)
   await page.goto(APEX_URL + invitePath)
   await page.getByTestId('invitation-accept').click()
   await page.waitForURL(`${GROUP_URL}/`)

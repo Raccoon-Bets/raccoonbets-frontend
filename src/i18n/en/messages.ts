@@ -106,7 +106,8 @@ const en: LocaleMessage<VueMessageType> = {
       title: 'Sign up',
       button: 'Sign up',
       error: 'Couldn’t sign you up: {error}',
-      checkEmail: 'Almost there! Check {email} for a link to verify your account.',
+      checkEmail:
+        'Almost there! Check {email} for a link to confirm your address and choose a password.',
       logInLink: 'Already have an account? Log in',
     },
     forgotPassword: {
@@ -125,10 +126,11 @@ const en: LocaleMessage<VueMessageType> = {
       logInLink: 'Log in with your new password',
     },
     verifyAccount: {
-      title: 'Verify your account',
-      pending: 'Verifying your account…',
-      success: 'Your account is verified! Taking you to log in…',
-      failure: 'Couldn’t verify your account: {error}',
+      title: 'Choose your password',
+      description:
+        'Choose a password to confirm your email address and finish setting up your account.',
+      button: 'Set password and log in',
+      mismatch: 'doesn’t match the password',
     },
     verifyLoginChange: {
       title: 'Confirm your new email',

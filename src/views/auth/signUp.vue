@@ -21,7 +21,6 @@ const accountStore = useAccountStore()
 const user = reactive({
   name: '',
   login: '',
-  password: '',
 })
 const turnstileToken = ref('')
 const turnstileRef = useTemplateRef<{ reset: () => void }>('turnstileRef')
@@ -96,18 +95,6 @@ const errorMessage = computed<string | null>(() =>
             required
             autocomplete="email"
             data-testid="signup-email"
-          />
-
-          <form-field
-            v-model="user.password"
-            type="password"
-            object="user"
-            field="password"
-            :errors="errors"
-            :label="t('user.password')"
-            required
-            autocomplete="new-password"
-            data-testid="signup-password"
           />
 
           <Turnstile

@@ -3,7 +3,6 @@ import {
   APEX_URL,
   ADMIN,
   joinViaInvitation,
-  logInOnApex,
   logInToGroup,
   logOut,
   sendInvitation,
@@ -44,7 +43,6 @@ test.describe('Invitations: email invite → accept; revoked links die', () => {
 
     // ── The invitee still follows the dead link ──────────────────────────
     await signUpAndVerify(page, 'Revoked Person', EMAIL)
-    await logInOnApex(page, EMAIL)
     await page.goto(APEX_URL + invitePath)
     await expect(page.getByTestId('invitation-invalid')).toBeVisible()
     await expect(page.getByTestId('invitation-accept')).toHaveCount(0)

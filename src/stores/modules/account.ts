@@ -9,6 +9,7 @@ import {
   type UserJSONDown,
   type UserJSONUp,
   type VerifyAccountJSONUp,
+  type VerifyLoginChangeJSONUp,
 } from '@/stores/coding'
 import type { NotificationPreferences, User } from '@/types'
 import { refreshSession, request, requestJSON } from '@/stores/modules/root'
@@ -47,11 +48,11 @@ export const useAccountStore = defineStore('account', {
     },
 
     /**
-     * Creates a new user. With Rodauth `:verify_account` enabled, the response
-     * carries no tokens or user data — the user must click an emailed link
-     * before they can log in.
+     * Creates a new, unverified user without a password. The response carries
+     * no tokens or user data — the user chooses a password and logs in by
+     * following the emailed link (see {@link verifyAccount}).
      *
-     * @param signUp The signup attributes (login, password, name, locale).
+     * @param signUp The signup attributes (login, name, locale).
      * @throws If an HTTP error occurs.
      */
 
@@ -80,24 +81,30 @@ export const useAccountStore = defineStore('account', {
 
     /**
      * Verifies a newly-created user account using a key from the verification
-     * email.
+     * email, sets the password the user chose, and logs them in.
      *
      * @param key The verification key from the email link.
+     * @param password The password to set on the account.
      * @returns A Result containing nothing if successful, or the validation
      * errors if failed.
      * @throws If an HTTP error occurs.
      */
 
-    async verifyAccount(key: string): Promise<Result<void, Errors>> {
-      const body: VerifyAccountJSONUp = { key }
-      const response: APIResponse<unknown> = await requestJSON({
+    async verifyAccount(key: string, password: string): Promise<Result<void, Errors>> {
+      const auth = useAuthStore()
+      const body: VerifyAccountJSONUp = { key, password }
+      const response: APIResponse<UserJSONDown> = await requestJSON({
         method: 'post',
         path: '/verify-account',
         body: { ...body },
         unauthenticated: true,
         skipResetAuth: true,
       })
-      return ignoreAPIResponseBodyOrReturnErrors(response)
+      const result = loadAPIResponseBodyOrReturnErrors(response)
+      if (!result.ok) return new Err(result.val)
+      auth.setTokens(response.val.response, result.val)
+      this.setCurrentUser(userFromJSON(result.val))
+      return Ok.EMPTY
     },
 
     /**
@@ -144,7 +151,7 @@ export const useAccountStore = defineStore('account', {
      */
 
     async verifyLoginChange(key: string): Promise<Result<void, Errors>> {
-      const body: VerifyAccountJSONUp = { key }
+      const body: VerifyLoginChangeJSONUp = { key }
       const response: APIResponse<unknown> = await requestJSON({
         method: 'post',
         path: '/verify-login-change',
