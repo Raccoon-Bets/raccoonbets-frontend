@@ -11,7 +11,7 @@ vi.mock('@/stores/modules/root', () => ({ refreshSession }))
 // A well-formed access token whose `exp` is `expiresInMs` from the (faked) now.
 function tokenExpiringIn(expiresInMs: number): string {
   const exp = Math.floor((Date.now() + expiresInMs) / 1000)
-  return `header.${btoa(JSON.stringify({ exp, e: 'sancho@example.com' }))}.signature`
+  return `header.${btoa(JSON.stringify({ exp, e: 'sancho@example.com', account_id: 1 }))}.signature`
 }
 
 const Host = defineComponent({

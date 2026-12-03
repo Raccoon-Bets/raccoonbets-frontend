@@ -18,6 +18,7 @@ const REFRESH_TOKEN_COOKIE = 'rb_refresh'
 const jwtPayloadSchema = z.object({
   exp: z.union([z.string(), z.number()]).optional(),
   e: z.string(),
+  account_id: z.number(),
 })
 
 type JWTPayload = z.infer<typeof jwtPayloadSchema>
@@ -66,6 +67,11 @@ export const useAuthStore = defineStore('auth', {
       const payload = this.JWTPayload
       if (payload === null) return null
       return payload.e
+    },
+
+    /** The ID of the account the session belongs to, if any. */
+    accountID(): number | null {
+      return this.JWTPayload?.account_id ?? null
     },
 
     /** The authenticated realtime endpoint for this session, or `null` when logged out. */
@@ -195,7 +201,8 @@ export const useAuthStore = defineStore('auth', {
      * refresh, so two contexts refreshing the same token would invalidate one
      * another; before (or after failing to) spend our own token, take the
      * sibling's freshly rotated pair if the cookie now holds a different,
-     * still-valid access token.
+     * still-valid access token. A session for a different account reloads the
+     * tab instead of continuing as that account.
      *
      * @returns Whether an adopted session is present and unexpired.
      */
@@ -203,7 +210,9 @@ export const useAuthStore = defineStore('auth', {
     adoptSiblingRefresh(): boolean {
       const cookieJWT = getCookie(JWT_COOKIE)
       if (cookieJWT === null || cookieJWT === this.JWT) return false
+      const previous = this.accountID
       this.$patch({ JWT: cookieJWT, refreshToken: getCookie(REFRESH_TOKEN_COOKIE) })
+      if (previous !== null && this.accountID !== previous) window.location.reload()
       return this.loggedIn
     },
 
@@ -253,6 +262,7 @@ export const useAuthStore = defineStore('auth', {
         const response = await request({
           method: 'post',
           path: '/logout',
+          body: { refresh_token: this.refreshToken },
         })
         ignoreResponseBody(response)
       }

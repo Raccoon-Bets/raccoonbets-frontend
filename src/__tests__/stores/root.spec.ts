@@ -3,7 +3,12 @@ import { setActivePinia, createPinia } from 'pinia'
 import { requestJSON } from '@/stores/modules/root'
 import { useAuthStore } from '@/stores/modules/auth'
 import { removeCookie, setCookie } from '@/utils/cookieStorage'
-import { JWT } from '../util'
+import { JWT, jwtFor } from '../util'
+
+// The tab's current token, which the mocked API treats as expired.
+const OLD_JWT = jwtFor('sancho@example.com', 1, 4102444799)
+// The same account's token after a refresh.
+const NEW_JWT = jwtFor('sancho@example.com', 1, 4102444801)
 
 type FetchFn = (input: string, init: RequestInit) => Promise<Response>
 
@@ -19,7 +24,7 @@ const authHeaderOf = (init: RequestInit): string | undefined =>
 describe('request refresh-and-retry', () => {
   beforeEach(() => {
     setActivePinia(createPinia())
-    useAuthStore().$patch({ JWT: 'old.jwt.token', refreshToken: 'old-refresh' })
+    useAuthStore().$patch({ JWT: OLD_JWT, refreshToken: 'old-refresh' })
   })
 
   afterEach(() => {
@@ -34,7 +39,7 @@ describe('request refresh-and-retry', () => {
       .fn<FetchFn>()
       .mockResolvedValueOnce(jsonResponse(401, { error: 'expired JWT access token' }))
       .mockResolvedValueOnce(
-        jsonResponse(200, { access_token: 'new.jwt.token', refresh_token: 'new-refresh' }),
+        jsonResponse(200, { access_token: NEW_JWT, refresh_token: 'new-refresh' }),
       )
       .mockResolvedValueOnce(jsonResponse(200, { name: 'Sancho' }))
     vi.stubGlobal('fetch', fetchMock)
@@ -46,23 +51,23 @@ describe('request refresh-and-retry', () => {
     if (result.ok) expect(result.val.body).toEqual({ name: 'Sancho' })
 
     // The session survives and adopts the rotated tokens.
-    expect(auth.JWT).toBe('new.jwt.token')
+    expect(auth.JWT).toBe(NEW_JWT)
     expect(auth.refreshToken).toBe('new-refresh')
 
     // Original (expired) → /jwt-refresh → retry with the new token.
     expect(fetchMock).toHaveBeenCalledTimes(3)
     expect(fetchMock.mock.calls[1][0]).toContain('/jwt-refresh')
-    expect(authHeaderOf(fetchMock.mock.calls[2][1])).toBe('Bearer new.jwt.token')
+    expect(authHeaderOf(fetchMock.mock.calls[2][1])).toBe(`Bearer ${NEW_JWT}`)
   })
 
   it('refreshes only once when several requests hit a 401 concurrently', async () => {
     const fetchMock = vi.fn<FetchFn>((url, init) => {
       if (url.includes('/jwt-refresh')) {
         return Promise.resolve(
-          jsonResponse(200, { access_token: 'new.jwt.token', refresh_token: 'new-refresh' }),
+          jsonResponse(200, { access_token: NEW_JWT, refresh_token: 'new-refresh' }),
         )
       }
-      if (authHeaderOf(init) === 'Bearer old.jwt.token') {
+      if (authHeaderOf(init) === `Bearer ${OLD_JWT}`) {
         return Promise.resolve(jsonResponse(401, { error: 'expired JWT access token' }))
       }
       return Promise.resolve(jsonResponse(200, { ok: true }))
@@ -112,7 +117,7 @@ describe('request refresh-and-retry', () => {
 
     const fetchMock = vi.fn<FetchFn>((_url, init) =>
       Promise.resolve(
-        authHeaderOf(init) === 'Bearer old.jwt.token'
+        authHeaderOf(init) === `Bearer ${OLD_JWT}`
           ? jsonResponse(401, { error: 'expired JWT access token' })
           : jsonResponse(200, { ok: true }),
       ),
@@ -128,6 +133,28 @@ describe('request refresh-and-retry', () => {
     // ...and the original request replayed with the adopted session.
     expect(auth.JWT).toBe(JWT)
     expect(auth.refreshToken).toBe('sibling-refresh')
+  })
+
+  it("reloads instead of replaying a request under another account's session", async () => {
+    const reload = vi.fn()
+    vi.stubGlobal('location', { reload })
+    useAuthStore().$patch({ JWT: jwtFor('a@example.com', 1, 1) })
+    setCookie('rb_jwt', jwtFor('b@example.com', 2))
+    setCookie('rb_refresh', 'other-refresh')
+
+    const fetchMock = vi
+      .fn<FetchFn>()
+      .mockResolvedValue(jsonResponse(401, { error: 'expired JWT access token' }))
+    vi.stubGlobal('fetch', fetchMock)
+
+    const settled = vi.fn()
+    void requestJSON({ method: 'post', path: '/bets', body: { amount: 5 } }).then(settled)
+    await vi.waitFor(() => {
+      expect(reload).toHaveBeenCalled()
+    })
+
+    expect(fetchMock).toHaveBeenCalledTimes(1)
+    expect(settled).not.toHaveBeenCalled()
   })
 
   it('sends an explicit bearer token and leaves the session alone when it is rejected', async () => {
@@ -146,7 +173,7 @@ describe('request refresh-and-retry', () => {
     expect(result.ok).toBe(false)
     expect(fetchMock).toHaveBeenCalledTimes(1)
     expect(authHeaderOf(fetchMock.mock.calls[0][1])).toBe('Bearer challenge.jwt.token')
-    expect(auth.JWT).toBe('old.jwt.token')
+    expect(auth.JWT).toBe(OLD_JWT)
     expect(auth.refreshToken).toBe('old-refresh')
   })
 

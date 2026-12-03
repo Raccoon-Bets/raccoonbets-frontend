@@ -6,6 +6,7 @@ import { useAuthStore } from '@/stores/modules/auth'
 import { refreshSession } from '@/stores/modules/root'
 import { usePushNotifications } from '@/composables/usePushNotifications'
 import useSessionRefresh from '@/composables/useSessionRefresh'
+import useSessionScopedStores from '@/composables/useSessionScopedStores'
 import PushPrimingBanner from '@/components/pushPrimingBanner.vue'
 
 const { t } = useI18n()
@@ -14,6 +15,7 @@ const authStore = useAuthStore()
 
 usePushNotifications()
 useSessionRefresh()
+useSessionScopedStores()
 
 onMounted(async () => {
   // Tokens live in apex-domain cookies so a login on the apex carries over to

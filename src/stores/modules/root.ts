@@ -172,11 +172,14 @@ export async function request({
     }
   }
 
+  const principal = auth.accountID
   const response = await fetchWithColdStartRetry(1)
   if (response.status !== 401 || skipResetAuth || bearerToken !== undefined) return response
 
   // Expired but refreshable: get a new token and replay with it.
   if (!skipRefresh && (await refreshAccessTokenOnce(auth))) {
+    // Adopting another account's session reloads the page; never replay under it.
+    if (auth.accountID !== principal) return NEVER_SETTLES
     const replay = await fetchWithColdStartRetry(1)
     if (replay.status !== 401) return replay
   }
