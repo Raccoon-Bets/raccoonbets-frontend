@@ -21,11 +21,20 @@ concurrency:
 jobs:
   deploy:
     name: Deploy to Cloudflare Workers
-    if: github.event_name == 'workflow_dispatch' || github.event.workflow_run.conclusion == 'success'
+    if: >-
+      github.event_name == 'workflow_dispatch' || (
+      github.event.workflow_run.conclusion == 'success' &&
+      github.event.workflow_run.event == 'push' &&
+      github.event.workflow_run.head_repository.full_name == github.repository &&
+      github.event.workflow_run.head_sha == github.sha)
     runs-on: ubuntu-latest
+    env:
+      RELEASE_SHA: ${{ github.event.workflow_run.head_sha || github.sha }}
     steps:
       - name: Check out repository
         uses: actions/checkout@v7.0.1
+        with:
+          ref: ${{ env.RELEASE_SHA }}
       - name: Set up pnpm
         uses: pnpm/action-setup@v6.1.1
       - name: Set up Node.js
@@ -39,7 +48,7 @@ jobs:
         run: pnpm run build
         env:
           VITE_SENTRY_DSN: ${{ secrets.SENTRY_DSN }}
-          VITE_SENTRY_RELEASE: ${{ github.sha }}
+          VITE_SENTRY_RELEASE: ${{ env.RELEASE_SHA }}
           VITE_PRIMEUI_LICENSE: ${{ secrets.PRIMEUI_LICENSE }}
           VITE_TURNSTILE_SITE_KEY: ${{ secrets.TURNSTILE_SITE_KEY }}
       # Sourcemaps must reach Sentry BEFORE they are deleted. Do not reorder.
@@ -51,7 +60,7 @@ jobs:
           SENTRY_PROJECT: raccoonbets-frontend
         with:
           environment: production
-          release: ${{ github.sha }}
+          release: ${{ env.RELEASE_SHA }}
           sourcemaps: './dist'
       # Sourcemaps must not reach the public. Do not reorder.
       - name: Strip source maps from the published assets
