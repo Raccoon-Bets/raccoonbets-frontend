@@ -130,6 +130,12 @@ const en: LocaleMessage<VueMessageType> = {
       success: 'Your account is verified! Taking you to log in…',
       failure: 'Couldn’t verify your account: {error}',
     },
+    verifyLoginChange: {
+      title: 'Confirm your new email',
+      pending: 'Confirming your new email…',
+      success: 'Your email address has been updated. Use it the next time you log in.',
+      failure: 'Couldn’t confirm your new email: {error}',
+    },
     oauth: {
       dividerLabel: 'or',
       google: 'Continue with Google',
@@ -178,6 +184,12 @@ const en: LocaleMessage<VueMessageType> = {
     success: 'Your account has been updated.',
     profile: {
       title: 'Profile',
+    },
+    email: {
+      passwordLabel: 'Current password',
+      passwordHint: 'Enter your password to change your email address.',
+      checkInbox:
+        'Check {email} for a link to confirm your new email address. Your email won’t change until you do.',
     },
     paymentHandles: {
       title: 'Payment handles',

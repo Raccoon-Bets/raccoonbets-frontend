@@ -27,6 +27,7 @@ function buildUser(overrides: Partial<User> = {}): User {
     venmoHandle: null,
     paypalHandle: null,
     cashappCashtag: null,
+    hasPassword: true,
     passkeys: [],
     notificationPreferences: {},
     vapidPublicKey: 'aGVsbG8',

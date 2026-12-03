@@ -5,12 +5,13 @@ import {
   userFromJSON,
   type ForgotPasswordJSONUp,
   type SignUpJSONUp,
+  type ChangeEmailJSONUp,
   type UserJSONDown,
   type UserJSONUp,
   type VerifyAccountJSONUp,
 } from '@/stores/coding'
 import type { NotificationPreferences, User } from '@/types'
-import { request, requestJSON } from '@/stores/modules/root'
+import { refreshSession, request, requestJSON } from '@/stores/modules/root'
 import {
   anythingToError,
   ignoreAPIResponseBodyOrReturnErrors,
@@ -100,6 +101,63 @@ export const useAccountStore = defineStore('account', {
     },
 
     /**
+     * Asks to change the account's email. The address changes only after the
+     * link emailed to the new one is confirmed (see {@link verifyLoginChange}).
+     *
+     * @param change The new email and, when the account has a password, the
+     * current password.
+     * @returns A Result containing nothing if the confirmation email was sent,
+     * or the validation errors (keyed `email` and `password`) if refused.
+     * @throws If an HTTP error occurs.
+     */
+
+    async changeEmail({ email, password }: ChangeEmailJSONUp): Promise<Result<void, Errors>> {
+      // A wrong password answers 401, which the default handling would treat as
+      // a dead session, so the request opts out of it and the access token is
+      // refreshed up front instead.
+      const auth = useAuthStore()
+      const principal = auth.accountID
+      await refreshSession()
+      // Adopting another account's session reloads the page; never act as that account.
+      if (auth.accountID !== principal) return new Promise<never>(() => undefined)
+      const response: APIResponse<unknown> = await requestJSON({
+        method: 'post',
+        path: '/change-login',
+        body: { login: email, ...(password ? { password } : {}) },
+        skipResetAuth: true,
+      })
+      if (!response.ok && response.val.body.errors) {
+        const fields = Object.entries(response.val.body.errors)
+        return new Err(Object.fromEntries(fields.map(([k, v]) => [k === 'login' ? 'email' : k, v])))
+      }
+      return ignoreAPIResponseBodyOrReturnErrors(response)
+    },
+
+    /**
+     * Confirms an email change using a key from the confirmation email, then
+     * reloads the account if someone is logged in.
+     *
+     * @param key The key from the email link.
+     * @returns A Result containing nothing if successful, or the validation
+     * errors if failed.
+     * @throws If an HTTP error occurs.
+     */
+
+    async verifyLoginChange(key: string): Promise<Result<void, Errors>> {
+      const body: VerifyAccountJSONUp = { key }
+      const response: APIResponse<unknown> = await requestJSON({
+        method: 'post',
+        path: '/verify-login-change',
+        body: { ...body },
+        unauthenticated: true,
+        skipResetAuth: true,
+      })
+      const result = ignoreAPIResponseBodyOrReturnErrors(response)
+      if (result.ok) await this.loadAccount()
+      return result
+    },
+
+    /**
      * Generates a reset-password email.
      *
      * @param payload The user email address and Turnstile token.
@@ -179,7 +237,7 @@ export const useAccountStore = defineStore('account', {
     },
 
     /**
-     * Updates the User's profile (name, email, payment handles).
+     * Updates the User's profile (name, payment handles, locale).
      *
      * @param user The new user attributes.
      * @returns A Result containing nothing if successful, or the validation errors

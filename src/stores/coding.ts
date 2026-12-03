@@ -29,6 +29,7 @@ const passkeySchema = z.object({
 const userSchema = z.object({
   email: z.string().optional(),
   name: z.string(),
+  has_password: z.boolean().optional(),
   locale: z.string().nullish(),
   venmo_handle: z.string().nullish(),
   paypal_handle: z.string().nullish(),
@@ -44,7 +45,6 @@ const userSchema = z.object({
 /** Shape of user profile JSON data sent from the frontend to the back-end. */
 export interface UserJSONUp {
   name: string
-  email: string
   locale: SupportedLocale
   venmo_handle: string | null
   paypal_handle: string | null
@@ -63,6 +63,7 @@ export interface PasskeyJSONDown {
 export interface UserJSONDown {
   name: string
   email: string
+  has_password?: boolean
   locale: string | null
   venmo_handle: string | null
   paypal_handle: string | null
@@ -86,6 +87,7 @@ export function userFromJSON(data: unknown): User {
   return {
     email: JSON.email,
     name: JSON.name,
+    hasPassword: JSON.has_password ?? false,
     locale: JSON.locale ? matchLocale(JSON.locale) : null,
     venmoHandle: JSON.venmo_handle ?? null,
     paypalHandle: JSON.paypal_handle ?? null,
@@ -627,6 +629,13 @@ export interface ForgotPasswordJSONUp {
 /** Payload sent to the `verifyAccount` action. */
 export interface VerifyAccountJSONUp {
   key: string
+}
+
+/** Payload sent to the `changeEmail` action. */
+export interface ChangeEmailJSONUp {
+  email: string
+  /** The current password; omitted for an account without one. */
+  password?: string
 }
 
 const mcpGroupSchema = z.object({ id: z.number(), name: z.string() })

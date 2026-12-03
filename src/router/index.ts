@@ -35,6 +35,11 @@ const sharedAuthRoutes: RouteRecordRaw[] = [
     component: () => import('@/views/auth/verifyAccount.vue'),
   },
   {
+    path: '/verify-login-change/:key?',
+    name: 'verifyLoginChange',
+    component: () => import('@/views/auth/verifyLoginChange.vue'),
+  },
+  {
     path: '/oauth/callback',
     name: 'oauthCallback',
     component: () => import('@/views/auth/oauthCallback.vue'),

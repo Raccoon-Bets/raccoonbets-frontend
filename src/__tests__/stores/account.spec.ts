@@ -113,4 +113,90 @@ describe('account store', () => {
       }
     })
   })
+
+  describe('changeEmail', () => {
+    const jsonResponse = (body: unknown, status: number) =>
+      new Response(JSON.stringify(body), {
+        status,
+        headers: { 'Content-Type': 'application/json' },
+      })
+
+    it('POSTs the new email and password to /change-login', async () => {
+      const fetchMock = vi.fn().mockResolvedValue(jsonResponse({}, 200))
+      vi.stubGlobal('fetch', fetchMock)
+
+      const result = await useAccountStore().changeEmail({
+        email: 'new@example.com',
+        password: 'hunter22!',
+      })
+
+      expect(result.ok).toBe(true)
+      expect(fetchMock).toHaveBeenCalledWith(
+        `${config.APIURL}/change-login`,
+        expect.objectContaining({
+          method: 'post',
+          body: JSON.stringify({ login: 'new@example.com', password: 'hunter22!' }),
+        }),
+      )
+    })
+
+    it('returns a wrong-password 401 as a field error rather than ending the session', async () => {
+      vi.stubGlobal(
+        'fetch',
+        vi
+          .fn()
+          .mockResolvedValue(
+            jsonResponse({ error: 'bad', 'field-error': ['password', 'invalid password'] }, 401),
+          ),
+      )
+
+      const result = await useAccountStore().changeEmail({
+        email: 'new@example.com',
+        password: 'x',
+      })
+
+      expect(result.ok).toBe(false)
+      if (!result.ok) expect(result.val).toEqual({ password: ['invalid password'] })
+    })
+
+    it('files a rejected address under the email field', async () => {
+      vi.stubGlobal(
+        'fetch',
+        vi.fn().mockResolvedValue(
+          jsonResponse(
+            {
+              error: 'bad',
+              'field-error': ['login', 'already an account with this login'],
+            },
+            422,
+          ),
+        ),
+      )
+
+      const result = await useAccountStore().changeEmail({ email: 'taken@example.com' })
+
+      expect(result.ok).toBe(false)
+      if (!result.ok) expect(result.val).toEqual({ email: ['already an account with this login'] })
+    })
+  })
+
+  describe('verifyLoginChange', () => {
+    it('POSTs the key to /verify-login-change', async () => {
+      const fetchMock = vi.fn().mockResolvedValue(
+        new Response(JSON.stringify({}), {
+          status: 200,
+          headers: { 'Content-Type': 'application/json' },
+        }),
+      )
+      vi.stubGlobal('fetch', fetchMock)
+
+      const result = await useAccountStore().verifyLoginChange('the-key')
+
+      expect(result.ok).toBe(true)
+      expect(fetchMock).toHaveBeenCalledWith(
+        `${config.APIURL}/verify-login-change`,
+        expect.objectContaining({ method: 'post', body: JSON.stringify({ key: 'the-key' }) }),
+      )
+    })
+  })
 })

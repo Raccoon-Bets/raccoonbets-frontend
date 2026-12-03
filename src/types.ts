@@ -366,6 +366,9 @@ export interface User {
   /** The user's display name. */
   name: string
 
+  /** Whether the account can log in with a password (false for social-only accounts). */
+  hasPassword: boolean
+
   /** The user's preferred locale, when it matches a supported locale. */
   locale: SupportedLocale | null
 
