@@ -20,8 +20,8 @@ import {
   loadAPIResponseBodyOrReturnErrors,
   loadAPIResponseBodyOrThrowErrors,
 } from '@/stores/utils'
-import { notifySentry } from '@/utils/errors'
-import { applyLocale } from '@/i18n'
+import { ExpectedError, notifySentry } from '@/utils/errors'
+import { applyLocale, global } from '@/i18n'
 import { useAuthStore } from '@/stores/modules/auth'
 
 const initialState: AccountState = {
@@ -53,7 +53,8 @@ export const useAccountStore = defineStore('account', {
      * following the emailed link (see {@link verifyAccount}).
      *
      * @param signUp The signup attributes (login, name, locale).
-     * @throws If an HTTP error occurs.
+     * @throws If an HTTP error occurs, or an {@link ExpectedError} if the address
+     * is awaiting verification.
      */
 
     async signUp(signUp: SignUpJSONUp): Promise<Result<void, Errors>> {
@@ -69,6 +70,10 @@ export const useAccountStore = defineStore('account', {
           unauthenticated: true,
           skipResetAuth: true,
         })
+        // The address belongs to an account still awaiting verification.
+        if (!response.ok && response.val.response.status === 403) {
+          throw new ExpectedError(global.t('auth.signUp.awaitingVerification'))
+        }
         const result = ignoreAPIResponseBodyOrReturnErrors(response)
         if (result.ok) return Ok.EMPTY
         return new Err(result.val)

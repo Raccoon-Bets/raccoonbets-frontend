@@ -108,11 +108,14 @@ const en: LocaleMessage<VueMessageType> = {
       error: 'Couldn’t sign you up: {error}',
       checkEmail:
         'Almost there! Check {email} for a link to confirm your address and choose a password.',
+      awaitingVerification:
+        'That address is awaiting verification. To get a new verification link, use “Forgot your password?” on the log in page.',
       logInLink: 'Already have an account? Log in',
     },
     forgotPassword: {
       title: 'Forgot your password?',
-      description: 'Enter your email address and we’ll send you a link to reset your password.',
+      description:
+        'Enter your email address and we’ll send you a link to reset your password, or to finish verifying an account you haven’t confirmed yet.',
       button: 'Send reset link',
       cancelButton: 'Back to log in',
       success: 'If an account exists for {email}, a reset link is on its way.',

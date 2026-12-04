@@ -3,6 +3,7 @@ import { setActivePinia, createPinia } from 'pinia'
 import config from '@/config'
 import { useAccountStore } from '@/stores/modules/account'
 import { useAuthStore } from '@/stores/modules/auth'
+import { ExpectedError } from '@/utils/errors'
 
 describe('account store', () => {
   beforeEach(() => {
@@ -65,6 +66,31 @@ describe('account store', () => {
       if (!result.ok) {
         expect(result.val).toEqual({ login: ['is taken'] })
       }
+    })
+  })
+
+  describe('signUp for an address awaiting verification', () => {
+    it('throws an expected error pointing at the forgot-password page on 403', async () => {
+      vi.stubGlobal(
+        'fetch',
+        vi.fn().mockResolvedValue(
+          new Response(JSON.stringify({ error: 'awaiting verification' }), {
+            status: 403,
+            headers: { 'Content-Type': 'application/json' },
+          }),
+        ),
+      )
+
+      const account = useAccountStore()
+      const attempt = account.signUp({
+        login: 'sancho@example.com',
+        name: 'Sancho',
+        locale: 'en',
+        turnstile_token: 'test-token',
+      })
+
+      await expect(attempt).rejects.toBeInstanceOf(ExpectedError)
+      await expect(attempt).rejects.toThrow('Forgot your password?')
     })
   })
 
