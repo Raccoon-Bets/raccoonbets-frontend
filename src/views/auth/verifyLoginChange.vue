@@ -1,7 +1,8 @@
 <script setup lang="ts">
-import { onMounted, ref } from 'vue'
+import { ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRoute } from 'vue-router'
+import Button from 'primevue/button'
 import Message from 'primevue/message'
 import { errorToString, notifySentry } from '@/utils/errors'
 import { useAccountStore } from '@/stores/modules/account'
@@ -11,9 +12,9 @@ const { t } = useI18n()
 const route = useRoute()
 const accountStore = useAccountStore()
 
-type State = 'pending' | 'success' | 'failure'
+type State = 'ready' | 'confirming' | 'success' | 'failure'
 
-const state = ref<State>('pending')
+const state = ref<State>('ready')
 const errorText = ref<string | null>(null)
 
 // Backend emails link with `?key=`, but the route also accepts the key as a path segment.
@@ -24,7 +25,9 @@ function verifyLoginChangeKey(): string {
   return route.query.key ?? ''
 }
 
-onMounted(async () => {
+// Confirming waits for a click: mail scanners open emailed links and run their scripts.
+async function confirm(): Promise<void> {
+  state.value = 'confirming'
   try {
     const result = await accountStore.verifyLoginChange(verifyLoginChangeKey())
     if (result.ok) {
@@ -38,7 +41,7 @@ onMounted(async () => {
     state.value = 'failure'
     errorText.value = errorToString(err)
   }
-})
+}
 </script>
 
 <template>
@@ -46,9 +49,17 @@ onMounted(async () => {
     <auth-card>
       <h1>{{ t('auth.verifyLoginChange.title') }}</h1>
 
-      <p v-if="state === 'pending'" data-testid="verify-login-change-pending">
-        {{ t('auth.verifyLoginChange.pending') }}
-      </p>
+      <template v-if="state === 'ready' || state === 'confirming'">
+        <p>{{ t('auth.verifyLoginChange.description') }}</p>
+        <div class="actions">
+          <Button
+            :label="t('auth.verifyLoginChange.button')"
+            :disabled="state === 'confirming'"
+            data-testid="verify-login-change-confirm"
+            @click="confirm"
+          />
+        </div>
+      </template>
 
       <Message
         v-else-if="state === 'success'"
