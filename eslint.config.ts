@@ -71,6 +71,26 @@ export default tseslint.config(
   },
 
   {
+    name: 'app/zod-config',
+    files: ['src/**/*.{ts,vue}'],
+    ignores: ['src/zodConfig.ts'],
+    rules: {
+      '@typescript-eslint/no-restricted-imports': [
+        'error',
+        {
+          paths: [
+            {
+              name: 'zod',
+              message: "Import `z` from '@/zodConfig' so the eval-free config applies first.",
+              allowTypeImports: true,
+            },
+          ],
+        },
+      ],
+    },
+  },
+
+  {
     name: 'app/config-files',
     files: ['**/*.config.ts', '**/*.config.js'],
     extends: [tseslint.configs.disableTypeChecked],

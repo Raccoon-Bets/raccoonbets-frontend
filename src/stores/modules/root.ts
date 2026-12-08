@@ -1,4 +1,4 @@
-import { z } from 'zod'
+import { z } from '@/zodConfig'
 import { Err, Ok } from 'ts-results'
 import config from '@/config'
 import { groupSlug } from '@/config/tenant'

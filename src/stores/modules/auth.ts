@@ -1,6 +1,6 @@
 import { markRaw } from 'vue'
 import { defineStore } from 'pinia'
-import { z } from 'zod'
+import { z } from '@/zodConfig'
 import { Err, Ok, type Result } from 'ts-results'
 import type { APIResponse, AuthState, Errors } from '@/stores/types'
 import config from '@/config'
