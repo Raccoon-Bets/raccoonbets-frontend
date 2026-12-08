@@ -1,6 +1,7 @@
 import { onScopeDispose, watch } from 'vue'
 import type { Subscription } from '@rails/actioncable'
-import { z, type ZodType } from 'zod'
+import type { ZodType } from 'zod'
+import { z } from '@/zodConfig'
 import { useAuthStore } from '@/stores/modules/auth'
 import { notifySentry } from '@/utils/errors'
 

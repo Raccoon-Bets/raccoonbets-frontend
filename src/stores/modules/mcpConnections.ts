@@ -1,5 +1,5 @@
 import { defineStore } from 'pinia'
-import { z } from 'zod'
+import { z } from '@/zodConfig'
 import type { APIFailure, APIResponse, McpConnectionsState } from '@/stores/types'
 import type { McpConnection, McpConsent } from '@/types'
 import { mcpConnectionsFromJSON, mcpConsentFromJSON, mcpDecisionFromJSON } from '@/stores/coding'
